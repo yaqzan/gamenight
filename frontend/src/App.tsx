@@ -96,7 +96,9 @@ export default function App() {
   const [view, setView] = useState<View>(() => readStored("gn-view", "cards", ["list", "cards"] as const));
   const [theme, setTheme] = useState<Theme>(() => readStored("gn-theme", "dark", ["light", "dark"] as const));
   const [countFilter, setCountFilter] = useState<number | null>(null);
-  const [storedSource, setStoredSource] = useState<Source>(() => readStored("gn-source", "claude", ["claude", "gpt"] as const));
+  // Stored only on a click (setSource). The old `gn-source` key was written on every load, so its
+  // "claude" doesn't mean anyone chose it.
+  const [storedSource, setStoredSource] = useState<Source>(() => readStored("gn-source-pick", "gpt", ["claude", "gpt"] as const));
   const source: Source = HAS_GPT ? storedSource : "claude";
   const counts = source === "gpt" ? GPT_COUNTS : COUNTS;
   // Every ranking-dependent read goes through this, never GAMES.
@@ -140,10 +142,6 @@ export default function App() {
   useEffect(() => {
     window.localStorage.setItem("gn-view", view);
   }, [view]);
-
-  useEffect(() => {
-    window.localStorage.setItem("gn-source", storedSource);
-  }, [storedSource]);
 
   // The sources don't cover the same counts: one this source lacks drops to the next one down.
   useEffect(() => {
@@ -253,6 +251,7 @@ export default function App() {
     setRolling(false);
     setRandomPick(null);
     setStoredSource(s);
+    window.localStorage.setItem("gn-source-pick", s);
   };
   // Re-read the pick so its note follows the selected count.
   const pick = randomPick && (games.find((g) => g.name === randomPick.name) ?? randomPick);
