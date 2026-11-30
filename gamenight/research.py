@@ -251,6 +251,9 @@ def merge(games, entry, force):
         print()
         print("REPLACING existing entry; old version:")
         print(json.dumps(old, indent=2, ensure_ascii=False))
+        # Imported ChatGPT ranks aren't something a Claude re-research can reproduce.
+        if "gpt" in old:
+            entry.setdefault("gpt", old["gpt"])
         games[existing[key]] = entry
         return games
     games.append(entry)

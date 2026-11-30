@@ -52,7 +52,9 @@ Until `data/games.json` exists, everything reads `examples/games.json`. Each ent
 ```
 
 `pc` maps player count to tier, and `learn` is how long the teach takes (S is instant, F is a very
-heavy rulebook). Tiers are relative to your own shelf: S at 3p means one of the best things your
+heavy rulebook). An optional `gpt` block holds ChatGPT's own per-count ranking of the same game;
+once any entry has one, the header gets a Claude/GPT toggle.
+Tiers are relative to your own shelf: S at 3p means one of the best things your
 collection does with three players. The full rubric is in `.claude/docs/rating-rubric.md`, and
 `gamenight/schema.py` holds the vibe vocabulary. After editing the file, rebuild with
 `npm run build` and the running server picks it up with no restart.

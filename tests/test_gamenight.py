@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 import gamenight
-from gamenight import data, schema, server
+from gamenight import data, research, schema, server
 
 ROOT = Path(gamenight.__file__).resolve().parent.parent
 
@@ -102,6 +102,14 @@ class DataFile(unittest.TestCase):
         data.save_games([{"name": "x"}])
         dest = data.backup()
         self.assertEqual(json.loads(dest.read_text(encoding="utf-8")), [{"name": "x"}])
+
+
+class ForceReplace(unittest.TestCase):
+    def test_keeps_imported_gpt_ranks(self):
+        gpt = {"counts": {"2": {"tier": "S", "rank": 1, "why": "x"}}}
+        with mock.patch("builtins.print"):
+            merged = research.merge([{"name": "X", "gpt": gpt}], {"name": "x"}, force=True)
+        self.assertEqual(merged, [{"name": "x", "gpt": gpt}])
 
 
 class Health(unittest.TestCase):

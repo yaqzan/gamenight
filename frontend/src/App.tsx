@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import gamesJson from "virtual:games";
-import type { Game, SortMode, Theme, Tier, View } from "./types";
-import { COUNTS, QUALITY_LABEL, TIER_ORDER, byName, byTeachWeight, rankScore, tierLte, tierRank } from "./constants";
+import type { Game, SortMode, Source, Theme, Tier, View } from "./types";
+import { COUNTS, TIER_ORDER, byName, byTeachWeight, rankScore, tierLte, tierRank } from "./constants";
 import Filters from "./components/Filters";
 import PickBanner from "./components/PickBanner";
 import GameCard from "./components/GameCard";
@@ -10,8 +10,13 @@ import QualityBadge from "./components/QualityBadge";
 import DieIcon from "./components/DieIcon";
 import PageToggle, { type Page } from "./components/PageToggle";
 import TierLab from "./TierLab";
+import SourceToggle from "./components/SourceToggle";
+import { SOURCE_LABEL, shelfFor } from "./sources";
 
 const GAMES = gamesJson as Game[];
+// A shelf with no imported ChatGPT ranks (the example shelf) gets no source toggle.
+const HAS_GPT = GAMES.some((g) => g.gpt);
+const GPT_COUNTS = COUNTS.filter((c) => GAMES.some((g) => g.gpt?.counts[String(c)]));
 const SITE_HOST = import.meta.env.VITE_SITE_URL?.replace(/^https?:\/\//, "");
 
 function readStored<T extends string>(key: string, fallback: T, valid: readonly T[]): T {
@@ -91,6 +96,11 @@ export default function App() {
   const [view, setView] = useState<View>(() => readStored("gn-view", "cards", ["list", "cards"] as const));
   const [theme, setTheme] = useState<Theme>(() => readStored("gn-theme", "dark", ["light", "dark"] as const));
   const [countFilter, setCountFilter] = useState<number | null>(null);
+  const [storedSource, setStoredSource] = useState<Source>(() => readStored("gn-source", "claude", ["claude", "gpt"] as const));
+  const source: Source = HAS_GPT ? storedSource : "claude";
+  const counts = source === "gpt" ? GPT_COUNTS : COUNTS;
+  // Every ranking-dependent read goes through this, never GAMES.
+  const games = useMemo(() => shelfFor(GAMES, source, countFilter), [source, countFilter]);
   // The tier lab is a second page of the same app (#tierlab) so the header and selections carry over.
   const [page, setPageState] = useState<Page>(() => (window.location.hash === "#tierlab" ? "tiers" : "shelf"));
   useEffect(() => {
@@ -132,6 +142,15 @@ export default function App() {
   }, [view]);
 
   useEffect(() => {
+    window.localStorage.setItem("gn-source", storedSource);
+  }, [storedSource]);
+
+  // ChatGPT ranked fewer counts: a selected count it lacks drops to its largest one.
+  useEffect(() => {
+    if (countFilter !== null && !counts.includes(countFilter)) setCountFilter(counts[counts.length - 1]);
+  }, [countFilter, counts]);
+
+  useEffect(() => {
     window.localStorage.setItem("gn-sort", sortMode);
   }, [sortMode]);
 
@@ -139,15 +158,15 @@ export default function App() {
   const filtered = useMemo(() => {
     if (search) {
       const q = search.toLowerCase();
-      return GAMES.filter((g) => g.name.toLowerCase().includes(q));
+      return games.filter((g) => g.name.toLowerCase().includes(q));
     }
-    return GAMES.filter((g) => {
+    return games.filter((g) => {
       if (countFilter !== null && !g.pc[String(countFilter)]) return false;
       if (vibeFilter.length > 0 && !vibeFilter.some((v) => g.vibes.includes(v))) return false;
       if (!tierLte(g.learn, learnGate)) return false;
       return true;
     });
-  }, [countFilter, vibeFilter, learnGate, search]);
+  }, [games, countFilter, vibeFilter, learnGate, search]);
 
   // Band the shelf by per-count quality; inside a band, sort by the active sort mode.
   const bands = useMemo<Band[]>(() => {
@@ -168,7 +187,11 @@ export default function App() {
       countSortMode === "name"
         ? byName
         : countSortMode === "rank"
-          ? (a, b) => rankScore(a) - rankScore(b) || byName(a, b)
+          ? // ChatGPT ranks every count outright; Claude has no per-count order, so its all-counts average.
+            (a, b) =>
+              (a.rank?.[String(countFilter)] ?? 0) - (b.rank?.[String(countFilter)] ?? 0) ||
+              rankScore(a) - rankScore(b) ||
+              byName(a, b)
           : countSortMode === "random"
             ? byShuffle
             : byTeachWeight; // "complexity" (default) - easiest teach first
@@ -223,6 +246,16 @@ export default function App() {
     }
   };
 
+  // A pick belongs to the ranking it was rolled from.
+  const setSource = (s: Source) => {
+    if (rollTimer.current !== null) window.clearInterval(rollTimer.current);
+    setRolling(false);
+    setRandomPick(null);
+    setStoredSource(s);
+  };
+  // Re-read the pick so its note follows the selected count.
+  const pick = randomPick && (games.find((g) => g.name === randomPick.name) ?? randomPick);
+
   const toggleVibe = (v: string) =>
     setVibeFilter((prev) => (prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v]));
 
@@ -231,7 +264,7 @@ export default function App() {
   const setActiveSortMode = countFilter === null ? setSortMode : setCountSortMode;
 
   const bandTitle = (tier: Tier | null): string =>
-    tier === null ? "The whole shelf" : `${QUALITY_LABEL[tier]} at ${countFilter} player${countFilter === 1 ? "" : "s"}`;
+    tier === null ? "The whole shelf" : `${SOURCE_LABEL[source][tier]} at ${countFilter} player${countFilter === 1 ? "" : "s"}`;
 
   const sortSubLabel: Record<SortMode, string> = {
     random: "shuffled",
@@ -319,6 +352,7 @@ export default function App() {
             )}
           </div>
           <div className="hdr-actions">
+            {HAS_GPT && <SourceToggle source={source} onChange={setSource} />}
             <PageToggle page={page} onChange={setPage} />
             <div className="seg seg-icon" role="group" aria-label="View">
               <button
@@ -372,7 +406,7 @@ export default function App() {
               <button className={`mono${countFilter === null ? " is-on" : ""}`} onClick={() => setCountFilter(null)}>
                 Any
               </button>
-              {COUNTS.map((c) => (
+              {counts.map((c) => (
                 <button
                   key={c}
                   className={`mono${countFilter === c ? " is-on" : ""}`}
@@ -416,12 +450,12 @@ export default function App() {
       </div>
 
       <div ref={bannerRef}>
-        {page === "shelf" && randomPick && <PickBanner pick={randomPick} rolling={rolling} onClear={() => setRandomPick(null)} />}
+        {page === "shelf" && pick && <PickBanner pick={pick} rolling={rolling} onClear={() => setRandomPick(null)} />}
       </div>
 
       <main className="wrap main-wrap">
         {page === "tiers" ? (
-          <TierLab count={countFilter ?? 3} />
+          <TierLab games={games} source={source} count={countFilter ?? 3} />
         ) : bands.length === 0 ? (
           <div className="empty">
             <div className="empty-die">
@@ -475,9 +509,21 @@ export default function App() {
       </main>
 
       <footer className="ftr mono">
-        {GAMES.length} games · learnability &amp; player-count ratings from BGG polls, r/boardgames, and reviewer consensus
-        <br />
-        researched &amp; maintained with Claude{SITE_HOST && ` · ${SITE_HOST}`}
+        {source === "gpt" ? (
+          <>
+            {games.length === GAMES.length ? games.length : `${games.length} of ${GAMES.length}`} games · player-count
+            rankings &amp; notes researched with ChatGPT
+            <br />
+            learnability &amp; the rest maintained with Claude{SITE_HOST && ` · ${SITE_HOST}`}
+          </>
+        ) : (
+          <>
+            {GAMES.length} games · learnability &amp; player-count ratings from BGG polls, r/boardgames, and reviewer
+            consensus
+            <br />
+            researched &amp; maintained with Claude{SITE_HOST && ` · ${SITE_HOST}`}
+          </>
+        )}
       </footer>
 
       {page === "shelf" && (<button className="fab" onClick={rollRandom} disabled={rollPool.length === 0} aria-label="Roll the dice">

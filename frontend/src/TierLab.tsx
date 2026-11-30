@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import gamesJson from "virtual:games";
-import type { Game, Tier } from "./types";
-import { QUALITY_LABEL, tierRank } from "./constants";
+import type { Game, Source, Tier } from "./types";
+import { tierRank } from "./constants";
+import { SOURCE_LABEL } from "./sources";
 
 // Experimental view at /#tierlab: the shelf as a classic tier list per player count, with S/A
 // tightened by caps (% of the games at THAT count, party games curved in their own pool).
 // Nothing here writes data: proposed tiers are computed in the browser from games.json.
+// The ChatGPT source is shown as it ranked it: no caps or bell, those curve the hand-set tiers.
 
-const GAMES = gamesJson as Game[];
 const SHOWN: Tier[] = ["S", "A", "B", "C", "D"];
 type Signal = Record<string, Record<string, number>>;
 
@@ -62,6 +62,14 @@ function bell(pool: Game[], count: number, signal: Signal): Placed[] {
   return out;
 }
 
+/** ChatGPT's own list: its tiers, in its rank order. */
+function asRanked(pool: Game[], count: number): Placed[] {
+  const key = String(count);
+  return [...pool]
+    .sort((a, b) => a.rank![key] - b.rank![key])
+    .map((g) => ({ game: g, hand: g.pc[key], proposed: g.pc[key] }));
+}
+
 type Mode = "current" | "cap" | "bell";
 const MODE_NOTE: Record<Mode, string> = {
   current: "your hand-set tiers",
@@ -71,17 +79,20 @@ const MODE_NOTE: Record<Mode, string> = {
 
 const delta = (p: Placed) => Math.abs(tierRank(p.hand) - tierRank(p.proposed));
 
-function Tile({ p, mode }: { p: Placed; mode: Mode }) {
+function Tile({ p, mode, count }: { p: Placed; mode: Mode; count: number }) {
   const g = p.game;
+  // Set only on the ChatGPT view.
+  const row = g.rank ? g.gpt?.counts[String(count)] : undefined;
   const src = g.imageLocal ? `/${g.imageLocal}` : g.image;
   const moved = mode !== "current" && p.hand !== p.proposed;
   const big = moved && delta(p) >= 2;
   return (
     <div
       className={`tl-tile${moved ? " is-moved" : ""}${big ? " is-big" : ""}`}
-      title={`${g.name} (${p.hand}${moved ? ` → ${p.proposed}` : ""})`}
+      title={`${row ? `#${row.rank} ` : ""}${g.name} (${p.hand}${moved ? ` → ${p.proposed}` : ""})${row?.setup ? `: ${row.setup}` : ""}`}
     >
       {src ? <img src={src} alt={g.name} loading="lazy" /> : <span>{g.name}</span>}
+      {row?.check && <span className="tl-delta">*</span>}
       {moved && (
         <span className="tl-delta">
           {p.hand}→{p.proposed}
@@ -91,8 +102,9 @@ function Tile({ p, mode }: { p: Placed; mode: Mode }) {
   );
 }
 
-function Pool({ title, placed, mode }: { title: string; placed: Placed[]; mode: Mode }) {
+function Pool({ title, placed, mode, count }: { title: string; placed: Placed[]; mode: Mode; count: number }) {
   const tierOf = (p: Placed) => (mode === "current" ? p.hand : p.proposed);
+  const asIs = placed[0]?.game.rank ? "ChatGPT's tiers" : MODE_NOTE.current;
   const moved = placed.filter((p) => p.hand !== p.proposed);
   const big = moved.filter((p) => delta(p) >= 2);
   const toB = placed.filter((p) => (p.hand === "S" || p.hand === "A") && p.proposed === "B").length;
@@ -101,7 +113,7 @@ function Pool({ title, placed, mode }: { title: string; placed: Placed[]; mode: 
       <div className="tl-pool-head">{title}</div>
       <div className="tl-pool-sub">
         {placed.length} games ·{" "}
-        {mode === "current" ? MODE_NOTE.current : `${MODE_NOTE[mode]} · ${moved.length} move, ${big.length} by 2+ tiers · ${toB} S/A games fall to B`}
+        {mode === "current" ? asIs : `${MODE_NOTE[mode]} · ${moved.length} move, ${big.length} by 2+ tiers · ${toB} S/A games fall to B`}
       </div>
       {SHOWN.map((t) => {
         const row = placed.filter((p) => tierOf(p) === t);
@@ -113,7 +125,7 @@ function Pool({ title, placed, mode }: { title: string; placed: Placed[]; mode: 
             </div>
             <div className="tl-tiles">
               {row.map((p) => (
-                <Tile key={p.game.name} p={p} mode={mode} />
+                <Tile key={p.game.name} p={p} mode={mode} count={count} />
               ))}
             </div>
           </div>
@@ -129,11 +141,13 @@ function Pool({ title, placed, mode }: { title: string; placed: Placed[]; mode: 
 // Remembered across toggling to the shelf and back (module scope outlives the component).
 const saved = { mode: "cap" as Mode, sCap: 0.15, aCap: 0.45 };
 
-export default function TierLab({ count }: { count: number }) {
-  const [mode, setMode] = useState<Mode>(saved.mode);
+export default function TierLab({ games, source, count }: { games: Game[]; source: Source; count: number }) {
+  const gpt = source === "gpt";
+  const [chosenMode, setMode] = useState<Mode>(saved.mode);
+  const mode: Mode = gpt ? "current" : chosenMode;
   const [sCap, setSCap] = useState(saved.sCap);
   const [aCap, setACap] = useState(saved.aCap);
-  saved.mode = mode;
+  saved.mode = chosenMode;
   saved.sCap = sCap;
   saved.aCap = aCap;
   const [signal, setSignal] = useState<Signal>({});
@@ -146,40 +160,47 @@ export default function TierLab({ count }: { count: number }) {
   }, []);
 
   const { main: mainPool, party: partyPool } = useMemo(() => {
-    const at = GAMES.filter((g) => g.pc[String(count)]);
+    const at = games.filter((g) => g.pc[String(count)]);
     const isParty = (g: Game) => g.vibes.includes("Party");
     return {
       main: at.filter((g) => !isParty(g)),
       party: at.filter(isParty),
     };
-  }, [count]);
-  const place = (pool: Game[]) => (mode === "bell" ? bell(pool, count, signal) : propose(pool, count, sCap, aCap, signal));
+  }, [games, count]);
+  const place = (pool: Game[]) =>
+    gpt ? asRanked(pool, count) : mode === "bell" ? bell(pool, count, signal) : propose(pool, count, sCap, aCap, signal);
+  const labels = SHOWN.map((t) => `${t} ${SOURCE_LABEL[source][t]}`).join(" · ");
 
   return (
     <>
-      <div className="tl-ctl">
-        <div className="seg" role="group" aria-label="Mode">
-          {(["current", "cap", "bell"] as const).map((m) => (
-            <button key={m} className={`mono${mode === m ? " is-on" : ""}`} onClick={() => setMode(m)}>
-              {m}
-            </button>
-          ))}
+      {!gpt && (
+        <div className="tl-ctl">
+          <div className="seg" role="group" aria-label="Mode">
+            {(["current", "cap", "bell"] as const).map((m) => (
+              <button key={m} className={`mono${mode === m ? " is-on" : ""}`} onClick={() => setMode(m)}>
+                {m}
+              </button>
+            ))}
+          </div>
+          <label>
+            S cap {Math.round(sCap * 100)}%
+            <input type="range" min={5} max={40} value={Math.round(sCap * 100)} onChange={(e) => setSCap(+e.target.value / 100)} />
+          </label>
+          <label>
+            A cap {Math.round(aCap * 100)}%
+            <input type="range" min={5} max={50} value={Math.round(aCap * 100)} onChange={(e) => setACap(+e.target.value / 100)} />
+          </label>
         </div>
-        <label>
-          S cap {Math.round(sCap * 100)}%
-          <input type="range" min={5} max={40} value={Math.round(sCap * 100)} onChange={(e) => setSCap(+e.target.value / 100)} />
-        </label>
-        <label>
-          A cap {Math.round(aCap * 100)}%
-          <input type="range" min={5} max={50} value={Math.round(aCap * 100)} onChange={(e) => setACap(+e.target.value / 100)} />
-        </label>
-      </div>
+      )}
       <p className="tl-pool-sub">
-        Caps are shares of the games at {count}p in each pool. Order inside a tier: your hand tier, then BGG poll fit and
-        rating. {SHOWN.map((t) => `${t} ${QUALITY_LABEL[t]}`).join(" · ")}. Outlined tiles moved; red tag = 2+ tiers.
+        {gpt
+          ? `ChatGPT's ranking at ${count}p, in its order inside each tier. It graded party games on the same scale as the rest. ${labels}. * = needs a particular edition or part.`
+          : `Caps are shares of the games at ${count}p in each pool. Order inside a tier: your hand tier, then BGG poll fit and rating. ${labels}. Outlined tiles moved; red tag = 2+ tiers.`}
       </p>
-      <Pool title={`Main shelf at ${count}p`} placed={place(mainPool)} mode={mode} />
-      {partyPool.length > 0 && <Pool title={`Party bracket at ${count}p`} placed={place(partyPool)} mode={mode} />}
+      <Pool title={`Main shelf at ${count}p`} placed={place(mainPool)} mode={mode} count={count} />
+      {partyPool.length > 0 && (
+        <Pool title={`Party bracket at ${count}p`} placed={place(partyPool)} mode={mode} count={count} />
+      )}
     </>
   );
 }

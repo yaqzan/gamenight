@@ -20,6 +20,17 @@ alternative, not a prerequisite.
    that gives the new game its own page). A hand edit never runs it on its own; `save_games()`
    (the script, `images`, `playtime`) does.
 
+## ChatGPT ranks (`gpt`)
+
+Optional per entry: `{"counts": {"<n>": {tier, rank, why, setup?, check?}}, "edition"?}`. The
+owner's ChatGPT-researched list (imported 2026-11-29). **Never write or edit it from Claude
+research**; `pc` and `gpt` stay independent, `gpt` is not calibration input. A new game has none
+and is absent from the GPT view until a newer ChatGPT list is imported. `research --force` keeps
+the old block.
+
+Importer and source file (local, gitignored): `.research/gpt-import/`. `import_gpt.py <xlsx>
+[--apply]` only fills entries with no block; differing ones are reported and left alone.
+
 ## The script (same rubric, no interaction)
 
 `py -3.11 -m gamenight research "Name" [--notes "..."] [--apply]` dispatches a Claude Code

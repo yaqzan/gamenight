@@ -41,7 +41,40 @@ MIN_COUNT, MAX_COUNT = 1, 20
 NOTE_MAX = 400
 
 REQUIRED_KEYS = {"name", "learn", "pc", "vibes", "sweet", "note"}
-ALLOWED_KEYS = REQUIRED_KEYS | {"learnExp", "image", "imageLocal", "bggId", "time"}
+ALLOWED_KEYS = REQUIRED_KEYS | {"learnExp", "image", "imageLocal", "bggId", "time", "gpt"}
+
+# `gpt` is ChatGPT's ranking of the same game, kept apart from the shelf's own `pc`.
+GPT_COUNT_KEYS = {"tier", "rank", "why", "setup", "check"}
+
+
+def validate_gpt(gpt, label):
+    """{"counts": {"<n>": {tier, rank, why, setup?, check?}}, "edition"?: str}"""
+    if not isinstance(gpt, dict) or set(gpt) - {"counts", "edition"}:
+        return [f"{label}: gpt must be an object with only 'counts' and 'edition'"]
+    probs = []
+    if "edition" in gpt and not (isinstance(gpt["edition"], str) and gpt["edition"].strip()):
+        probs.append(f"{label}: gpt.edition must be a non-empty string when present")
+    counts = gpt.get("counts")
+    if not isinstance(counts, dict) or not counts:
+        return probs + [f"{label}: gpt.counts must be a non-empty object"]
+    for count, row in counts.items():
+        where = f"{label}: gpt.counts[{count!r}]"
+        if not (isinstance(count, str) and count.isdigit() and MIN_COUNT <= int(count) <= MAX_COUNT):
+            probs.append(f"{where}: key must be a string integer {MIN_COUNT}-{MAX_COUNT}")
+        if not isinstance(row, dict) or set(row) - GPT_COUNT_KEYS:
+            probs.append(f"{where}: must be an object with keys from {sorted(GPT_COUNT_KEYS)}")
+            continue
+        if row.get("tier") not in TIER_ORDER:
+            probs.append(f"{where}: tier must be one of {TIER_ORDER}, got {row.get('tier')!r}")
+        rank = row.get("rank")
+        if not (isinstance(rank, int) and not isinstance(rank, bool) and rank > 0):
+            probs.append(f"{where}: rank must be a positive integer, got {rank!r}")
+        for key in ("why", "setup"):
+            if (key == "why" or key in row) and not (isinstance(row.get(key), str) and row[key].strip()):
+                probs.append(f"{where}: {key} must be a non-empty string")
+        if "check" in row and not isinstance(row["check"], bool):
+            probs.append(f"{where}: check must be true/false")
+    return probs
 
 
 def validate_entry(entry, label="entry"):
@@ -105,6 +138,8 @@ def validate_entry(entry, label="entry"):
         bgg_id = entry["bggId"]
         if not (isinstance(bgg_id, str) and bgg_id.isdigit()):
             probs.append(f"{label}: bggId must be a string of digits, got {bgg_id!r}")
+    if "gpt" in entry:
+        probs.extend(validate_gpt(entry["gpt"], label))
     if "time" in entry:
         time_field = entry["time"]
         if not isinstance(time_field, dict) or not time_field:

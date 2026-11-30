@@ -32,6 +32,7 @@ Public repo (github.com/yaqzan/gamenight). The owner's data is gitignored local 
 
 - Never overwrite an existing games.json entry without the user's explicit go-ahead. Back up to
   `.research/backups/` before every merge. Human edits win.
+- `pc` is Claude's ranking, `gpt` is ChatGPT's (imported). Keep them independent (`research.md`).
 - Vocabulary lives in `gamenight/schema.py` AND `frontend/src/constants.ts`. Change both (a test
   enforces it).
 - Box art needs `BGG_API_TOKEN` (Windows User env var, not in the repo). Source: `research.md`.

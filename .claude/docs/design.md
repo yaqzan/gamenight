@@ -43,6 +43,18 @@ Canvas: https://claude.ai/code/artifact/acd3201d-4e4e-4428-a698-678509199bc9. So
   purpose: with 99 games, combining search with filters adds nothing.
 - Dice roll with a count selected pulls only from S-tier at that count (`rollPool` in `App.tsx`).
 
+## Ranking source (Claude / GPT)
+
+- Header `SourceToggle` (localStorage `gn-source`, default `claude`); hidden when no entry has `gpt`.
+- `sources.ts` `shelfFor()` is the only switch: it swaps `pc`, `rank`, `note`, so components stay
+  source-blind. Read rankings from its output, never from the raw shelf. Teach, vibes, playtime and
+  art are shared.
+- GPT view: counts 1-8 only (a selected 9+ drops to 8), its own tier wording (`SOURCE_LABEL`),
+  "Rank" sort = its per-count position, note = its blurb for the selected count (no count: its
+  best one) plus the setup that count needs.
+- Tier list page in GPT view: its tiers and order as-is, main/party split kept, no cap/bell (those
+  curve the hand tiers). `*` on a tile = that ranking depends on an edition or part.
+
 ## Box art, BGG links, playtime (`Game` fields added after the canvas)
 
 `types.ts` and `schema.py` (`ALLOWED_KEYS`) carry 4 optional fields, filled from one BGG lookup
