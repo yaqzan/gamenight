@@ -940,25 +940,18 @@ html[data-theme="dark"] .card-name {
   font-size: 20px;
 }
 
+/* Six per row, boxes narrowing on small cards: no count is ever scrolled out of sight. */
 .card-counts {
-  display: flex;
-  gap: 5px;
-  flex-wrap: nowrap;
-  flex-shrink: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.card-counts::-webkit-scrollbar {
-  display: none;
-}
-/* 7+ counts (only the ChatGPT view has them): two rows of 6, none scrolled out of sight. */
-.card-counts:has(> :nth-child(7)) {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 3px;
+  grid-template-columns: repeat(6, minmax(0, 34px));
+  gap: 4px;
+  flex-shrink: 0;
 }
-.card-counts:has(> :nth-child(7)) .pcbox {
+.card-counts .pcbox {
   width: auto;
+}
+/* A second row (7+ counts) gets shorter boxes so the note keeps its room. */
+.card-counts:has(> :nth-child(7)) .pcbox {
   padding: 2px 0;
 }
 .pcbox {
@@ -1200,8 +1193,7 @@ html[data-theme="dark"] .card-name {
 /* ── Mobile tightening ──────────────────────────────────────────────── */
 
 @media (max-width: 719px) {
-  /* Lock out page-level horizontal panning; .card-counts keeps its own
-     overflow-x: auto below so the per-count tile strip still scrolls. */
+  /* Lock out page-level horizontal panning. */
   html,
   body {
     overflow-x: hidden;

@@ -197,7 +197,9 @@ export default function TierLab({ games, source, count }: { games: Game[]; sourc
           ? `ChatGPT's ranking at ${count}p, in its order inside each tier. It graded party games on the same scale as the rest. ${labels}. * = needs a particular edition or part.`
           : `Caps are shares of the games at ${count}p in each pool. Order inside a tier: your hand tier, then BGG poll fit and rating. ${labels}. Outlined tiles moved; red tag = 2+ tiers.`}
       </p>
-      <Pool title={`Main shelf at ${count}p`} placed={place(mainPool)} mode={mode} count={count} />
+      {mainPool.length > 0 && (
+        <Pool title={`Main shelf at ${count}p`} placed={place(mainPool)} mode={mode} count={count} />
+      )}
       {partyPool.length > 0 && (
         <Pool title={`Party bracket at ${count}p`} placed={place(partyPool)} mode={mode} count={count} />
       )}
