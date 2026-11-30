@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import gamesJson from "virtual:games";
 import type { Game, SortMode, Source, Theme, Tier, View } from "./types";
-import { COUNTS, TIER_ORDER, byName, byTeachWeight, rankScore, tierLte, tierRank } from "./constants";
+import { COUNTS, EVERY_COUNT, TIER_ORDER, byName, byTeachWeight, rankScore, tierLte, tierRank } from "./constants";
 import Filters from "./components/Filters";
 import PickBanner from "./components/PickBanner";
 import GameCard from "./components/GameCard";
@@ -16,7 +16,7 @@ import { SOURCE_LABEL, shelfFor } from "./sources";
 const GAMES = gamesJson as Game[];
 // A shelf with no imported ChatGPT ranks (the example shelf) gets no source toggle.
 const HAS_GPT = GAMES.some((g) => g.gpt);
-const GPT_COUNTS = COUNTS.filter((c) => GAMES.some((g) => g.gpt?.counts[String(c)]));
+const GPT_COUNTS = EVERY_COUNT.filter((c) => GAMES.some((g) => g.gpt?.counts[String(c)]));
 const SITE_HOST = import.meta.env.VITE_SITE_URL?.replace(/^https?:\/\//, "");
 
 function readStored<T extends string>(key: string, fallback: T, valid: readonly T[]): T {
@@ -145,9 +145,10 @@ export default function App() {
     window.localStorage.setItem("gn-source", storedSource);
   }, [storedSource]);
 
-  // ChatGPT ranked fewer counts: a selected count it lacks drops to its largest one.
+  // The sources don't cover the same counts: one this source lacks drops to the next one down.
   useEffect(() => {
-    if (countFilter !== null && !counts.includes(countFilter)) setCountFilter(counts[counts.length - 1]);
+    if (countFilter === null || counts.includes(countFilter)) return;
+    setCountFilter([...counts].reverse().find((c) => c < countFilter) ?? counts[0]);
   }, [countFilter, counts]);
 
   useEffect(() => {
@@ -296,7 +297,7 @@ export default function App() {
           <span>game</span>
           <span>time</span>
           <span className="row-counts">
-            {COUNTS.map((c) => (
+            {counts.map((c) => (
               <span key={c} className={`cell${countFilter === c ? " is-col-head" : ""}`}>
                 {c}
               </span>
@@ -308,6 +309,7 @@ export default function App() {
           <GameRow
             key={g.name}
             game={g}
+            counts={counts}
             countFilter={countFilter}
             picked={!rolling && randomPick?.name === g.name}
             expanded={expanded === g.name}

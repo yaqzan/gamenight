@@ -50,7 +50,9 @@ Canvas: https://claude.ai/code/artifact/acd3201d-4e4e-4428-a698-678509199bc9. So
 - `sources.ts` `shelfFor()` is the only switch: it swaps `pc`, `rank`, `note`, so components stay
   source-blind. Read rankings from its output, never from the raw shelf. Teach, vibes, playtime and
   art are shared.
-- GPT view: counts 1-8 only (a selected 9+ drops to 8), its own tier wording (`SOURCE_LABEL`),
+- GPT view: counts 1-12, so it adds 11 (a count the other source lacks drops to the next one down;
+  cards with 7+ counts lay boxes
+  out 6 per row, 13 picker buttons narrow/go 7 per row), its own tier wording (`SOURCE_LABEL`),
   "Rank" sort = its per-count position, note = its blurb for the selected count (no count: its
   best one) plus the setup that count needs.
 - Tier list page in GPT view: its tiers and order as-is, main/party split kept, no cap/bell (those

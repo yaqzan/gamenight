@@ -403,6 +403,17 @@ html[data-theme="dark"] .hero-title {
   color: var(--on-accent);
   font-size: 15px;
 }
+/* Any + 12 counts (ChatGPT view): narrower on desktop, 7 per row on phones. */
+@media (min-width: 720px) {
+  .picker:has(button:nth-child(13)) button {
+    min-width: 40px;
+  }
+}
+@media (max-width: 719px) {
+  .picker:has(button:nth-child(13)) {
+    grid-template-columns: repeat(7, 1fr);
+  }
+}
 
 /* ── Filters ────────────────────────────────────────────────────────── */
 
@@ -939,6 +950,16 @@ html[data-theme="dark"] .card-name {
 }
 .card-counts::-webkit-scrollbar {
   display: none;
+}
+/* 7+ counts (only the ChatGPT view has them): two rows of 6, none scrolled out of sight. */
+.card-counts:has(> :nth-child(7)) {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+}
+.card-counts:has(> :nth-child(7)) .pcbox {
+  width: auto;
+  padding: 2px 0;
 }
 .pcbox {
   display: flex;

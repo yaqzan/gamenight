@@ -23,13 +23,14 @@ alternative, not a prerequisite.
 ## ChatGPT ranks (`gpt`)
 
 Optional per entry: `{"counts": {"<n>": {tier, rank, why, setup?, check?}}, "edition"?}`. The
-owner's ChatGPT-researched list (imported 2026-11-29). **Never write or edit it from Claude
-research**; `pc` and `gpt` stay independent, `gpt` is not calibration input. A new game has none
+owner's ChatGPT-researched list (1-8p imported 2026-11-29, 9-12p 2026-11-30). **Never write or edit
+it from Claude research**; `pc` and `gpt` stay independent, `gpt` is not calibration input. A new game has none
 and is absent from the GPT view until a newer ChatGPT list is imported. `research --force` keeps
 the old block.
 
 Importer and source file (local, gitignored): `.research/gpt-import/`. `import_gpt.py <xlsx>
-[--apply]` only fills entries with no block; differing ones are reported and left alone.
+[--apply]` only fills blanks (missing blocks, counts, edition notes); differing rankings are
+reported and left alone.
 
 No GPT 1p ranking where the box itself can't be played solo (owner, 2026-11-29; its list counts
 print-and-plays, online rules, apps and add-ons). The list is `NO_SOLO` in `import_gpt.py`; add to

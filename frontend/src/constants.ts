@@ -53,6 +53,8 @@ export const displayVibes = (vibes: string[]): string[] =>
   vibes.includes("Party") ? vibes.filter((v) => v !== "Social") : vibes;
 
 export const COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
+/** ChatGPT ranks every count, so its view picks from this and shows the ones it has. */
+export const EVERY_COUNT = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export const tierRank = (t: Tier): number => TIER_ORDER.indexOf(t);
 export const tierLte = (t: Tier, max: Tier): boolean => tierRank(t) <= tierRank(max);

@@ -1,9 +1,11 @@
 import type { SyntheticEvent } from "react";
 import type { Game } from "../types";
-import { COUNTS, displayVibes, playtimeText, qualityColor, teachWash } from "../constants";
+import { displayVibes, playtimeText, qualityColor, teachWash } from "../constants";
 
 interface Props {
   game: Game;
+  /** Count columns, matching the list header's. */
+  counts: number[];
   countFilter: number | null;
   picked: boolean;
   expanded: boolean;
@@ -22,7 +24,7 @@ function handleArtError(e: SyntheticEvent<HTMLImageElement>, remote?: string) {
 }
 
 /** List-view row: name | teach | per-count quality letters | vibes. */
-export default function GameRow({ game, countFilter, picked, expanded, onToggle }: Props) {
+export default function GameRow({ game, counts, countFilter, picked, expanded, onToggle }: Props) {
   return (
     <button
       className={`row${picked ? " is-picked" : ""}`}
@@ -48,7 +50,7 @@ export default function GameRow({ game, countFilter, picked, expanded, onToggle 
             <div className="row-teach mono">{playtimeText(game, countFilter)}</div>
           </div>
           <div className="row-counts mono">
-            {COUNTS.map((c) => {
+            {counts.map((c) => {
               const t = game.pc[String(c)];
               return (
                 <span
