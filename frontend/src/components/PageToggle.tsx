@@ -1,12 +1,10 @@
 /** Header toggle between the shelf (original) and the experimental tier-list view (#tierlab). */
+// Drawn on a 15px grid at 15px, so every edge lands on a whole pixel.
 function ShelfIcon() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 4h18M3 12h18M3 20h18" />
-      <rect x="5" y="5.5" width="4" height="5" rx="0.8" />
-      <rect x="11" y="5.5" width="4" height="5" rx="0.8" />
-      <rect x="6" y="13.5" width="4" height="5" rx="0.8" />
-      <rect x="12" y="13.5" width="4" height="5" rx="0.8" />
+    <svg width="15" height="15" viewBox="0 0 15 15" fill="currentColor" aria-hidden="true">
+      <path d="M1 1h3v5H1zM5 3h4v3H5zM10 1h4v5h-4zM0 6h15v1H0z" />
+      <path d="M1 9h5v4H1zM7 8h3v5H7zM11 10h3v3h-3zM0 13h15v1H0z" />
     </svg>
   );
 }

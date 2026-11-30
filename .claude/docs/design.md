@@ -45,7 +45,8 @@ Canvas: https://claude.ai/code/artifact/acd3201d-4e4e-4428-a698-678509199bc9. So
 
 ## Ranking source (Claude / GPT)
 
-- Header `SourceToggle` (localStorage `gn-source`, default `claude`); hidden when no entry has `gpt`.
+- Header `SourceToggle` (Claude and OpenAI logos, owner 2026-11-29; localStorage `gn-source`, default
+  `claude`); hidden when no entry has `gpt`.
 - `sources.ts` `shelfFor()` is the only switch: it swaps `pc`, `rank`, `note`, so components stay
   source-blind. Read rankings from its output, never from the raw shelf. Teach, vibes, playtime and
   art are shared.
