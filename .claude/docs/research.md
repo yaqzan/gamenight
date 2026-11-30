@@ -31,6 +31,10 @@ the old block.
 Importer and source file (local, gitignored): `.research/gpt-import/`. `import_gpt.py <xlsx>
 [--apply]` only fills entries with no block; differing ones are reported and left alone.
 
+No GPT 1p ranking where the box itself can't be played solo (owner, 2026-11-29; its list counts
+print-and-plays, online rules, apps and add-ons). The list is `NO_SOLO` in `import_gpt.py`; add to
+it when a newer ChatGPT list brings new ones.
+
 ## The script (same rubric, no interaction)
 
 `py -3.11 -m gamenight research "Name" [--notes "..."] [--apply]` dispatches a Claude Code
