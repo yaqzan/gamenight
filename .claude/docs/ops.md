@@ -3,7 +3,7 @@
 Standard machine pattern (Curator/Spice/Scribe): one port, own tunnel, 5-min watchdog.
 Registered in `C:\Development\server.ps1` as `gamenight-api` + `gamenight-tunnel` (alias
 `gamenight` selects both). Machine-wide rules (127.0.0.1 only, tunnel DNS routing) live in
-`~/.claude/CLAUDE.md`.
+`~/.claude/AGENTS.md`.
 
 - **Port**: 5004, 127.0.0.1 only.
 - **Server**: `py -3.11 -u -m gamenight serve`. Stdlib ThreadingHTTPServer serving
