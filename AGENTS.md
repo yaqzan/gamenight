@@ -24,7 +24,7 @@ Public repo (github.com/yaqzan/gamenight). The owner's data is gitignored local 
 - `py -3.11 -m gamenight hooks`: run `$GAMENIGHT_AFTER_WRITE` (shell command, optional). `save_games()`
   runs it after every write; run it by hand after a hand edit. A failing hook only warns.
 - `py -3.11 -m gamenight validate`: schema-check games.json. `init [--empty]`: create it from the example.
-- `py -3.11 -m unittest`: tests (example shelf, data fallback, vocab mirror, health)
+- `py -3.11 -m unittest`: tests (the shelf file is never overwritten, the after-write hook)
 - `cd frontend && npm run build`: deploy (live instantly, no restart). Also `npm run dev`, `npm run icons`.
 - `C:\Development\server.ps1 start|status|logs -Service gamenight`: app + tunnel
 
