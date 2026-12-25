@@ -1,116 +1,104 @@
 # GameNight
 
-![GameNight tier board](docs/screenshot.webp)
+![The shelf: six game cards, each with box art, a grade for every player count, and a short note](docs/screenshot.webp)
 
-A tiered guide to a board game shelf, rated by how each game plays at every player count instead
-of one star rating averaged across all of them.
+GameNight answers one question: given who showed up, what do we play? Every game on your shelf gets a grade from S to F
+for each player count, because a game that shines with two people can be miserable with five.
 
-Mine runs at https://gamenight.yaqzan.dev.
+- **Pick the player count** and the shelf sorts itself, best games for that number first.
+- **Filter by how long it takes to teach**, from instant to very heavy, or by mood: party, cooperative, puzzle and more.
+- **Roll the dice** when nobody can decide. With a player count picked, it only rolls games that are an S for it.
+- **See it as a tier list**, or as cards or a table, in dark or light.
+- **Have an agent add a game.** It researches how the game plays at each count and grades it against what you already
+  own.
 
-Game night always stalled on the same question: given who showed up, what do we play. A game that
-shines at two players can be miserable at five, and a box's own rating never says so. GameNight
-answers "what's good tonight" in five seconds by tiering S through F per player count, with a
-teach-time filter and vibe tags for nights when the question is "something light."
+You need Python 3.11 or newer and Node 18.17 or newer. It runs on your own computer and costs nothing. The research
+command is optional and uses your Claude subscription.
 
-## Quick start
+Mine is at https://gamenight.yaqzan.dev.
 
-You need Python 3.11+ and Node 18+.
+## Install
 
-```bash
-git clone https://github.com/yaqzan/gamenight
-cd gamenight/frontend
-npm install
-npm run build
-cd ..
-python -m gamenight serve        # http://127.0.0.1:5004
+**Have an agent do it.** Give this to Claude Code, or any coding agent that can run commands on your computer:
+
+```text
+Install GameNight from https://github.com/yaqzan/gamenight on this computer. Clone it, then follow
+INSTALL.md from the top. Run the check at the end of each step, and stop to ask me where it says to.
 ```
 
-That builds and serves a 10-game example shelf. `npm run dev` inside `frontend/` gives you hot
-reload instead.
+**Or do it yourself.**
+
+```powershell
+git clone https://github.com/yaqzan/gamenight
+cd gamenight
+npm --prefix frontend ci
+npm --prefix frontend run build
+python -m gamenight serve
+```
+
+Open http://127.0.0.1:5004 and you'll see a sample shelf of ten games. [INSTALL.md](INSTALL.md) has the rest: your own
+games, box art, your phone and hosting.
+
+## Adding games
+
+`python -m gamenight init` copies the sample shelf to `data/games.json`, which is yours to change. Add `--empty` to
+start with nothing. There are three ways to add a game:
+
+- **Ask your agent.** Open the folder in Claude Code or another agent and say "Add Cascadia to the collection". It
+  researches the game and shows you the grades before it saves them.
+- **Run the research command.** It does the same without the conversation. It needs
+  [Claude Code](https://claude.com/claude-code) signed in, and takes several minutes.
+
+  ```powershell
+  python -m gamenight research "Cascadia"            # shows the entry and saves nothing
+  python -m gamenight research "Cascadia" --apply    # researches it, adds it and rebuilds the site
+  ```
+
+  The first one ends by printing a command that adds that same result without researching it again. A game that is
+  already on the shelf is never replaced unless you add `--force`.
+- **Write it yourself** in `data/games.json`. [docs/shelf.md](docs/shelf.md) describes every field.
+
+After you edit the file by hand, check it and rebuild. The site picks it up without a restart:
+
+```powershell
+python -m gamenight validate
+npm --prefix frontend run build
+```
+
+Grades are relative to your own shelf: an S at three players means one of the best things you own for three. The full
+rubric is in [`.claude/docs/rating-rubric.md`](.claude/docs/rating-rubric.md).
 
 ## Your data
 
-Your shelf lives in `data/games.json`, which is gitignored, so pulling updates never touches it.
-
-```bash
-python -m gamenight init          # copies the example shelf into data/games.json
-python -m gamenight init --empty  # or start from nothing
-python -m gamenight validate      # schema-check it
-```
-
-Until `data/games.json` exists, everything reads `examples/games.json`. Each entry is one game:
-
-```json
-{
-  "name": "Patchwork",
-  "learn": "A",
-  "pc": { "2": "S" },
-  "vibes": ["Duel", "Puzzle"],
-  "sweet": "2p",
-  "note": "One or two sentences on how it actually plays."
-}
-```
-
-`pc` maps player count to tier, and `learn` is how long the teach takes (S is instant, F is a very
-heavy rulebook). An optional `gpt` block holds ChatGPT's own per-count ranking of the same game;
-once any entry has one, the header gets a Claude/GPT toggle.
-Tiers are relative to your own shelf: S at 3p means one of the best things your
-collection does with three players. The full rubric is in `.claude/docs/rating-rubric.md`, and
-`gamenight/schema.py` holds the vibe vocabulary. After editing the file, rebuild with
-`npm run build` and the running server picks it up with no restart.
-
-Other local-only files, all gitignored:
-
-| file | what it's for |
+| where | what's in it |
 |---|---|
-| `frontend/.env.local` | `VITE_SITE_URL=https://your.domain` adds your URL to the footer and og:url |
-| `ops/cloudflared-config.yml` | your tunnel, copied from `ops/cloudflared-config.example.yml` |
-| `.research/` | research runs and the backup taken before every write to games.json |
-| `frontend/public/images/` | local copies of box art |
+| `data/games.json` | your shelf |
+| `.research/` | research runs, and a backup from before each time a command changes your shelf |
+| `frontend/public/images/` | copies of box art |
+| `frontend/.env.local` | your public address, if you set one |
+| `ops/cloudflared-config.yml` | your tunnel, if you have one |
 
-## Adding games with research
+All of it is gitignored, and pulling updates never touches it. The site has no login because there is nothing to change
+through it. Anyone who can open it can read the whole shelf, notes included.
 
-`python -m gamenight research "Name"` dispatches a [Claude Code](https://claude.com/claude-code)
-subagent against the rating rubric and a live digest of your current shelf, so a new entry gets
-judged relative to what you already own. It needs the `claude` CLI on your PATH. It's dry-run by
-default; `--apply` backs up games.json, merges the entry, and rebuilds. An existing entry is never
-replaced without `--force`.
+## How it works
 
-Box art, BGG links, and playtime come from one BoardGameGeek API lookup. That needs a free
-non-commercial token from https://boardgamegeek.com/applications in a `BGG_API_TOKEN` environment
-variable. Without it, research still works and entries just have no art.
+`npm run build` puts your shelf inside the site itself, and a small Python server hands out the finished files on
+127.0.0.1. That's why a change to `data/games.json` shows up only after a build.
 
-```bash
-python -m gamenight images --apply     # backfill box art on existing entries
-python -m gamenight playtime --apply   # backfill per-count playtime
-```
-
-## Hosting
-
-The server binds to 127.0.0.1 only and serves the built SPA plus `/api/health`. Hashed
-`/assets/*` files get immutable cache headers and everything else is no-cache, so a build goes
-live the moment it finishes. To put it on the internet I run a Cloudflare tunnel in front of it
-(`ops/cloudflared-config.example.yml`).
-
-On Windows, `ops/windows/install-tasks.ps1` registers a 5-minute watchdog task that restarts the
-server and tunnel if they're down. Pass `-Controller <script>` if you already have your own
-service manager and want the watchdog to call it instead.
-
-## Layout
-
-```
-examples/games.json   the example shelf
-data/games.json       your shelf (gitignored)
-gamenight/            Python: serve, init, research, images, playtime, validate
-frontend/             Vite + React + TypeScript SPA
+```text
+gamenight/            the commands: serve, init, validate, research, images, playtime
+frontend/             the site (React, TypeScript, Vite)
+examples/games.json   the sample shelf
+docs/shelf.md         what goes in a game's entry
+design/               design sketches
+ops/                  tunnel example, the Windows watchdog
 tests/                python -m unittest
-ops/                  tunnel config example, Windows watchdog
-design/               design canvas sources
 ```
 
-`.claude/` holds the guidance I give Claude Code when it works in this repo. I develop with agents
-heavily, and the docs there are the project's memory.
+I build this with coding agents. [AGENTS.md](AGENTS.md) is where they start, and the docs in `.claude/` are the
+project's memory.
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
