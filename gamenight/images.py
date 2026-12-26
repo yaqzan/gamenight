@@ -176,7 +176,7 @@ def backfill(apply=False, force=False, only=None, local=True):
             if url and (force or not g.get("imageLocal")):
                 need_local.append((g["name"], url))
         print(f"{len(need_local)} / {len(targets)} games need a local image download")
-        for i, (name, url) in enumerate(need_local, 1):
+        for i, (name, url) in enumerate(need_local if apply else [], 1):
             print(f"[{i}/{len(need_local)}] {name} (local) ...", end=" ", flush=True)
             path = download_local(url, slugify(name))
             if path:
@@ -187,7 +187,7 @@ def backfill(apply=False, force=False, only=None, local=True):
 
     if not apply:
         print()
-        print("dry run - nothing written. Re-run with --apply to write these into games.json.")
+        print("dry run - nothing written. Re-run with --apply to download the pictures and write games.json.")
         return
 
     if not url_results and not local_results:

@@ -399,4 +399,5 @@ def validate_cmd():
             print(f"INVALID: {p}")
         raise SystemExit(1)
     counts = sorted({int(c) for g in games for c in g["pc"]})
-    print(f"OK: {data_source()}: {len(games)} games, player counts {counts[0]}-{counts[-1]}, all entries valid")
+    span = f", player counts {counts[0]}-{counts[-1]}" if counts else ""
+    print(f"OK: {data_source()}: {len(games)} games{span}, all entries valid")
